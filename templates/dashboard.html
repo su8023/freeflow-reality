@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reality 节点管理 - 钉钉免流版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .copy-btn { transition: all 0.2s; }
+        .copy-btn:hover { transform: translateY(-1px); }
+        .node-card { transition: all 0.2s; }
+        .gen-btn {
+            font-size: 12px;
+            padding: 2px 10px;
+            background: #334155;
+            border-radius: 9999px;
+            transition: all 0.2s;
+        }
+        .gen-btn:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200">
+    <!-- 顶部导航 -->
+    <nav class="border-b border-slate-800 bg-slate-900">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-9 h-9 bg-sky-600 rounded-xl flex items-center justify-center">
+                    <span class="text-xl">🌐</span>
+                </div>
+                <div>
+                    <span class="font-semibold text-xl tracking-tight">Reality Manager</span>
+                    <span class="text-xs text-slate-500 ml-1.5">钉钉免流版</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-x-4">
+                <div class="text-sm text-slate-400">
+                    欢迎，<span class="font-medium text-white">{{ user.username if user else '用户' }}</span>
+                </div>
+                <a href="{{ url_for('logout') }}" 
+                   class="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-2xl transition-colors">
+                    退出登录
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- 标题 -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold tracking-tight">Reality 节点管理</h1>
+            <p class="text-slate-400 mt-1">传输协议：<span class="font-mono text-emerald-400">XHTTP</span> | SNI：<span class="font-mono text-sky-400">tms.dingtalk.com</span></p>
+        </div>
+
+        <!-- 一键部署区域 -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 mb-8">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <span>🚀</span> Debian 一键部署 Xray Reality 服务端
+            </h2>
+            <div class="text-sm text-slate-400 mb-4">
+                首次使用请先在服务器上执行下方安装脚本，然后再使用生成的 inbound 配置。
+            </div>
+            
+            <button onclick="copyToClipboard(`{{ install_script }}`, this)"
+                    class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl text-sm font-medium">
+                复制 Debian 一键安装脚本
+            </button>
+        </div>
+
+        <!-- 添加节点表单 -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 mb-8">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <span>➕</span> 添加新节点
+            </h2>
+            
+            <form action="{{ url_for('add_node_route') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 表单内容保持不变 -->
+                <div>
+                    <label class="block text-sm text-slate-400 mb-1.5">节点名称（备注）</label>
+                    <input type="text" name="name" required
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500"
+                           placeholder="例如：香港 Reality 01">
+                </div>
+                
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm text-slate-400">真实服务器地址</label>
+                        <button type="button" onclick="fillLocalIP()"
+                                class="gen-btn text-sky-400 hover:text-sky-300">获取本机IP</button>
+                    </div>
+                    <input type="text" name="server" id="server" required
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500 font-mono">
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-slate-400 mb-1.5">端口</label>
+                    <input type="number" name="port" required value="443"
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500">
+                </div>
+                
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm text-slate-400">UUID</label>
+                        <button type="button" onclick="generateUUID()"
+                                class="gen-btn text-sky-400 hover:text-sky-300">生成 UUID</button>
+                    </div>
+                    <input type="text" name="uuid" id="uuid" required
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500 font-mono text-xs">
+                </div>
+                
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm text-slate-400">Short ID（可选）</label>
+                        <button type="button" onclick="generateShortID()"
+                                class="gen-btn text-sky-400 hover:text-sky-300">一键生成</button>
+                    </div>
+                    <input type="text" name="short_id" id="short_id"
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500 font-mono text-xs"
+                           placeholder="留空或点击生成">
+                </div>
+                
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm text-slate-400">Reality Public Key</label>
+                        <button type="button" onclick="generateRealityKeys()"
+                                class="gen-btn text-sky-400 hover:text-sky-300">生成密钥</button>
+                    </div>
+                    <input type="text" name="public_key" id="public_key" required
+                           class="w-full bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-sky-500 font-mono text-xs">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <button type="submit"
+                            class="w-full md:w-auto px-8 py-3 bg-sky-600 hover:bg-sky-500 rounded-2xl font-medium transition-colors">
+                        一键添加节点
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 节点列表 -->
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">我的节点（{{ nodes|length }}）</h2>
+        </div>
+
+        {% if nodes %}
+        <div class="space-y-4">
+            {% for node in nodes %}
+            <div class="node-card bg-slate-900 border border-slate-800 rounded-3xl p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="font-semibold text-lg">{{ node.name }}</span>
+                            <span class="px-3 py-0.5 text-xs bg-emerald-500/10 text-emerald-400 rounded-full">XHTTP + Reality</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1 text-sm">
+                            <div><span class="text-slate-500">服务器：</span><span class="font-mono">{{ node.server }}</span></div>
+                            <div><span class="text-slate-500">端口：</span><span class="font-mono">{{ node.port }}</span></div>
+                            <div><span class="text-slate-500">SNI：</span><span class="font-mono text-sky-400">{{ node.server_name }}</span></div>
+                            <div><span class="text-slate-500">ShortID：</span><span class="font-mono">{{ node.short_id or '无' }}</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-2 lg:items-center">
+                        <button onclick="copyToClipboard('{{ node.vless_link }}', this)"
+                                class="copy-btn px-5 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-2xl text-sm flex items-center gap-2">
+                            <span>📋</span>
+                            <span>复制客户端链接</span>
+                        </button>
+                        
+                        <button onclick="copyToClipboard(`{{ node.inbound_config }}`, this)"
+                                class="copy-btn px-5 py-2.5 bg-orange-600 hover:bg-orange-500 rounded-2xl text-sm flex items-center gap-2">
+                            <span>📥</span>
+                            <span>复制 Inbound 配置</span>
+                        </button>
+                        
+                        <a href="{{ url_for('delete_node_route', node_id=node.id) }}"
+                           onclick="return confirm('确定删除该节点吗？')"
+                           class="px-5 py-2.5 bg-red-900/30 hover:bg-red-900/50 text-red-400 rounded-2xl text-sm text-center">
+                            删除
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Inbound 配置展示 -->
+                <div class="mt-4 pt-4 border-t border-slate-800">
+                    <div class="text-xs text-slate-500 mb-1">Xray Reality Inbound 配置（服务端使用）</div>
+                    <pre class="font-mono text-xs bg-slate-950 border border-slate-700 rounded-2xl p-3 overflow-auto max-h-48 text-emerald-400">{{ node.inbound_config }}</pre>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center">
+            <div class="mx-auto w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mb-4">
+                <span class="text-4xl">📡</span>
+            </div>
+            <p class="text-slate-400">还没有添加任何节点</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function copyToClipboard(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<span>✅</span><span>已复制</span>`;
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 2000);
+            }).catch(() => {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert('已复制到剪贴板');
+            });
+        }
+
+        async function fillLocalIP() {
+            const host = window.location.hostname;
+            document.getElementById('server').value = host;
+        }
+
+        async function generateUUID() {
+            const res = await fetch('/api/generate_uuid');
+            const data = await res.json();
+            document.getElementById('uuid').value = data.uuid;
+        }
+
+        async function generateShortID() {
+            const res = await fetch('/api/generate_shortid');
+            const data = await res.json();
+            document.getElementById('short_id').value = data.short_id;
+        }
+
+        async function generateRealityKeys() {
+            const res = await fetch('/api/generate_reality_keys');
+            const data = await res.json();
+            document.getElementById('public_key').value = data.public_key;
+        }
+    </script>
+</body>
+</html>
