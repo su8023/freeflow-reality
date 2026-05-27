@@ -72,7 +72,7 @@
                 首次使用请先在服务器上执行下方安装脚本，然后再使用生成的 inbound 配置。
             </div>
             
-            <button onclick="copyToClipboard(`{{ install_script }}`, this)"
+            <button onclick="copyInstallScript(this)"
                     class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl text-sm font-medium">
                 复制 Debian 一键安装脚本
             </button>
@@ -85,7 +85,6 @@
             </h2>
             
             <form action="{{ url_for('add_node_route') }}" method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- 表单内容保持不变 -->
                 <div>
                     <label class="block text-sm text-slate-400 mb-1.5">节点名称（备注）</label>
                     <input type="text" name="name" required
@@ -174,13 +173,15 @@
                     </div>
                     
                     <div class="flex flex-col sm:flex-row gap-2 lg:items-center">
-                        <button onclick="copyToClipboard('{{ node.vless_link }}', this)"
+                        <!-- 复制客户端链接 -->
+                        <button onclick="copyClientLink('{{ node.id }}', this)"
                                 class="copy-btn px-5 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-2xl text-sm flex items-center gap-2">
                             <span>📋</span>
                             <span>复制客户端链接</span>
                         </button>
                         
-                        <button onclick="copyToClipboard(`{{ node.inbound_config }}`, this)"
+                        <!-- 复制 Inbound 配置 -->
+                        <button onclick="copyInboundConfig('{{ node.id }}', this)"
                                 class="copy-btn px-5 py-2.5 bg-orange-600 hover:bg-orange-500 rounded-2xl text-sm flex items-center gap-2">
                             <span>📥</span>
                             <span>复制 Inbound 配置</span>
@@ -193,6 +194,10 @@
                         </a>
                     </div>
                 </div>
+                
+                <!-- 隐藏的复制内容 -->
+                <textarea id="client-link-{{ node.id }}" class="hidden">{{ node.vless_link }}</textarea>
+                <textarea id="inbound-config-{{ node.id }}" class="hidden">{{ node.inbound_config }}</textarea>
                 
                 <!-- Inbound 配置展示 -->
                 <div class="mt-4 pt-4 border-t border-slate-800">
@@ -213,7 +218,88 @@
     </div>
 
     <script>
-        function copyToClipboard(text, btn) {
+        // 复制安装脚本
+        function copyInstallScript(btn) {
+            const script = `#!/bin/bash
+# FreeFlow Reality 一键部署脚本
+set -e
+REPO_URL="https://github.com/su8023/freeflow-reality.git"
+INSTALL_DIR="/opt/freeflow-reality"
+SERVICE_NAME="freeflow-reality"
+
+echo "========================================"
+echo "   FreeFlow Reality - 一键部署脚本"
+echo "========================================"
+
+if [ "$(id -u)" != "0" ]; then
+    echo "请使用 root 用户运行此脚本"
+    exit 1
+fi
+
+echo "[1/7] 更新系统并安装依赖..."
+apt update -y
+apt install -y python3 python3-pip python3-venv git curl
+
+echo "[2/7] 克隆项目..."
+if [ -d "$INSTALL_DIR" ]; then
+    cd $INSTALL_DIR && git pull
+else
+    git clone $REPO_URL $INSTALL_DIR
+    cd $INSTALL_DIR
+fi
+
+echo "[3/7] 创建虚拟环境..."
+python3 -m venv venv
+source venv/bin/activate
+pip install flask werkzeug cryptography -q
+
+echo "[4/7] 创建 systemd 服务..."
+cat > /etc/systemd/system/${SERVICE_NAME}.service <<EOF
+[Unit]
+Description=FreeFlow Reality Panel
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=$INSTALL_DIR
+ExecStart=$INSTALL_DIR/venv/bin/python3 $INSTALL_DIR/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+echo "[5/7] 启动服务..."
+systemctl daemon-reload
+systemctl enable $SERVICE_NAME
+systemctl restart $SERVICE_NAME
+
+IP=$(hostname -I | awk '{print $1}')
+echo ""
+echo "✅ 部署完成！访问地址: http://$IP:8788"
+echo "常用命令: systemctl status $SERVICE_NAME"
+`;
+
+            navigator.clipboard.writeText(script).then(() => {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<span>✅</span><span>已复制</span>`;
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 2000);
+            }).catch(() => {
+                alert('复制失败，请手动复制');
+            });
+        }
+
+        // 复制客户端链接
+        function copyClientLink(nodeId, btn) {
+            const textarea = document.getElementById('client-link-' + nodeId);
+            const text = textarea.value;
+
             navigator.clipboard.writeText(text).then(() => {
                 const originalText = btn.innerHTML;
                 btn.innerHTML = `<span>✅</span><span>已复制</span>`;
@@ -223,17 +309,29 @@
                     btn.disabled = false;
                 }, 2000);
             }).catch(() => {
-                const textarea = document.createElement('textarea');
-                textarea.value = text;
-                document.body.appendChild(textarea);
-                textarea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textarea);
-                alert('已复制到剪贴板');
+                alert('复制失败');
             });
         }
 
-        async function fillLocalIP() {
+        // 复制 Inbound 配置
+        function copyInboundConfig(nodeId, btn) {
+            const textarea = document.getElementById('inbound-config-' + nodeId);
+            const text = textarea.value;
+
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<span>✅</span><span>已复制</span>`;
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 2000);
+            }).catch(() => {
+                alert('复制失败');
+            });
+        }
+
+        function fillLocalIP() {
             const host = window.location.hostname;
             document.getElementById('server').value = host;
         }
