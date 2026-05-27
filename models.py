@@ -229,3 +229,121 @@ def generate_debian_install_script():
 # 更新面板（保留数据）：
 #   bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh) --update
 '''
+
+
+# ==================== 默认节点自动导入（支持一键部署后极简体验） ====================
+
+INSTALL_ARTIFACTS_DIR = "/opt/dingtalk-reality-manager"
+DEFAULT_PUBLIC_KEY_FILE = os.path.join(INSTALL_ARTIFACTS_DIR, "reality-public.key")
+DEFAULT_SERVER_IP_FILE = os.path.join(INSTALL_ARTIFACTS_DIR, "default-server-ip")
+XRAY_CONFIG_PATH = "/usr/local/etc/xray/config.json"
+
+
+def _detect_server_ip():
+    """尽力获取服务器主 IP（用于默认节点）"""
+    try:
+        import socket
+        # 尝试通过 UDP 连接外部获取本机 IP（不发包）
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.5)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127.") and not ip.startswith("169.254."):
+            return ip
+    except Exception:
+        pass
+
+    # 回退：尝试读取安装时保存的 IP
+    try:
+        if os.path.exists(DEFAULT_SERVER_IP_FILE):
+            with open(DEFAULT_SERVER_IP_FILE, "r") as f:
+                ip = f.read().strip()
+                if ip:
+                    return ip
+    except Exception:
+        pass
+
+    return "你的服务器公网IP"
+
+
+def _read_xray_inbound_details():
+    """从当前 Xray config.json 读取第一个 Reality inbound 的关键信息"""
+    try:
+        with open(XRAY_CONFIG_PATH, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception:
+        return None
+
+    for inbound in cfg.get("inbounds", []):
+        if inbound.get("protocol") == "vless" and inbound.get("streamSettings", {}).get("security") == "reality":
+            settings = inbound.get("settings", {})
+            clients = settings.get("clients", [{}])
+            uuid = clients[0].get("id", "") if clients else ""
+            stream = inbound.get("streamSettings", {})
+            reality = stream.get("realitySettings", {})
+            xhttp = stream.get("xhttpSettings", {})
+
+            return {
+                "port": inbound.get("port", 443),
+                "uuid": uuid,
+                "short_id": (reality.get("shortIds") or [""])[0],
+                "server_name": (reality.get("serverNames") or ["tms.dingtalk.com"])[0],
+                "public_key": reality.get("publicKey", ""),  # 通常为空，优先用文件
+            }
+    return None
+
+
+def auto_import_default_node(user_id):
+    """
+    为首次登录的用户自动导入安装时创建的默认 Reality 节点。
+    实现“一键部署后，登录面板即可直接复制链接”的极简体验。
+    """
+    # 已经存在节点则不重复导入
+    existing = get_nodes_by_user(user_id)
+    if existing:
+        return False, "已有节点，跳过自动导入"
+
+    # 读取公钥（安装时唯一可靠来源）
+    public_key = ""
+    try:
+        if os.path.exists(DEFAULT_PUBLIC_KEY_FILE):
+            with open(DEFAULT_PUBLIC_KEY_FILE, "r") as f:
+                public_key = f.read().strip()
+    except Exception:
+        pass
+
+    if not public_key:
+        return False, "未找到安装时生成的公钥文件，跳过自动导入"
+
+    # 读取 Xray 当前配置中的 inbound 详情
+    details = _read_xray_inbound_details() or {}
+
+    port = details.get("port", 443)
+    uuid = details.get("uuid", "")
+    short_id = details.get("short_id", "01234567")
+    server_name = details.get("server_name", "tms.dingtalk.com")
+    server_ip = _detect_server_ip()
+
+    # 如果 config 里没读到 UUID，生成一个（不理想但容错）
+    if not uuid:
+        import uuid as uuid_module
+        uuid = str(uuid_module.uuid4())
+
+    name = "默认 Reality 节点"
+
+    success, result = add_node(
+        user_id=user_id,
+        name=name,
+        server=server_ip,
+        port=port,
+        uuid=uuid,
+        short_id=short_id,
+        public_key=public_key
+    )
+
+    if success:
+        # 可选：把 server_name 也更新进节点（当前 add_node 写死 tms.dingtalk.com，可后续增强）
+        return True, "已自动导入默认节点"
+    else:
+        return False, f"自动导入失败: {result}"

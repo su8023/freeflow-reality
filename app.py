@@ -8,7 +8,8 @@ from models import (
     init_db, register_user, verify_user, get_user_by_id,
     add_node, get_nodes_by_user, delete_node, 
     generate_vless_reality_link, generate_xray_server_config,
-    generate_xray_inbound_config, generate_debian_install_script
+    generate_xray_inbound_config, generate_debian_install_script,
+    auto_import_default_node
 )
 import os
 
@@ -81,6 +82,17 @@ def dashboard():
 
     user = get_user_by_id(session['user_id'])
     nodes = get_nodes_by_user(session['user_id'])
+
+    # 一键部署极简体验：如果用户还没有节点，尝试自动导入安装时创建的默认节点
+    if not nodes:
+        try:
+            imported, msg = auto_import_default_node(session['user_id'])
+            if imported:
+                flash("已为你自动导入默认 Reality 节点，直接复制链接即可使用！", "success")
+            nodes = get_nodes_by_user(session['user_id'])  # 重新获取
+        except Exception as e:
+            # 静默失败，不影响正常使用
+            pass
 
     # 为每个节点生成分享链接 + outbound + inbound 配置
     nodes_with_data = []

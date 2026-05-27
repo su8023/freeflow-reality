@@ -201,6 +201,14 @@ generate_reality_keys() {
     log_info "公钥已安全保存到：$INSTALL_DIR/reality-public.key"
     log_info "私钥【仅】用于本次初始配置，绝不写入数据库或任何面板文件。"
     echo -e "    公钥 (Public Key): ${YELLOW}$PUBLIC_KEY${NC}"
+
+    # 保存服务器主 IP（供面板自动导入默认节点使用）
+    local detected_ip
+    detected_ip=$(hostname -I 2>/dev/null | awk '{print $1}' || echo "")
+    if [ -n "$detected_ip" ]; then
+        echo "$detected_ip" > "$INSTALL_DIR/default-server-ip"
+        chmod 644 "$INSTALL_DIR/default-server-ip" 2>/dev/null || true
+    fi
 }
 
 create_initial_xray_config() {
@@ -218,6 +226,7 @@ create_initial_xray_config() {
     fi
     
     # 写入配置（使用占位符，后续 sed 替换）
+    # 注意：使用 tms.dingtalk.com 作为 Reality SNI（项目核心卖点），便于后续面板管理
     cat > "$config_dir/config.json" << 'XRAYCONFIG'
 {
   "log": {
@@ -234,7 +243,7 @@ create_initial_xray_config() {
         "clients": [
           {
             "id": "INIT_UUID_PLACEHOLDER",
-            "email": "initial@dingtalk-reality.local"
+            "email": "default@dingtalk-reality.local"
           }
         ],
         "decryption": "none"
@@ -246,14 +255,14 @@ create_initial_xray_config() {
           "show": false,
           "dest": "www.microsoft.com:443",
           "xver": 0,
-          "serverNames": ["www.microsoft.com"],
+          "serverNames": ["tms.dingtalk.com"],
           "privateKey": "INIT_PRIVATE_PLACEHOLDER",
           "shortIds": ["01234567"],
           "spiderX": "/"
         },
         "xhttpSettings": {
           "path": "/",
-          "host": "www.microsoft.com",
+          "host": "tms.dingtalk.com",
           "mode": "auto"
         }
       },
@@ -261,7 +270,7 @@ create_initial_xray_config() {
         "enabled": true,
         "destOverride": ["http", "tls"]
       },
-      "tag": "vless-reality-initial"
+      "tag": "vless-reality-default"
     }
   ],
   "outbounds": [
@@ -546,10 +555,11 @@ print_final_summary() {
     echo "     • 面板数据库中【永远】只有 public_key"
     echo "     • 添加节点时请使用公钥文件内容，或在面板内重新生成"
     echo ""
-    echo "  ⚠️  首次使用建议："
-    echo "     1. 浏览器打开面板并登录（默认需先注册账号）"
-    echo "     2. 使用 $INSTALL_DIR/reality-public.key 中的公钥添加第一个节点"
-    echo "     3. （可选）通过面板功能完善/替换 Xray 配置"
+    echo "  ⚠️  首次使用建议（已优化为一键可用）："
+    echo "     1. 浏览器打开 http://${server_ip}:${PANEL_PORT} 并注册/登录"
+    echo "     2. 登录后系统会自动导入默认 Reality 节点（端口 443 + tms.dingtalk.com）"
+    echo "     3. 直接点击「复制客户端链接」即可在其他设备使用"
+    echo "     4. 后续想改 SNI、端口、加节点等全部在面板网页操作"
     echo ""
     echo "  如遇问题请提供："
     echo "     journalctl -u $PANEL_SERVICE --no-pager -n 100"
