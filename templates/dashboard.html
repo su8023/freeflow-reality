@@ -66,16 +66,19 @@
         <!-- 一键部署区域 -->
         <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 mb-8">
             <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
-                <span>🚀</span> Debian 一键部署 Xray Reality 服务端
+                <span>🚀</span> Debian/Ubuntu 一键部署（面板 + Xray 同机）
             </h2>
             <div class="text-sm text-slate-400 mb-4">
-                首次使用请先在服务器上执行下方安装脚本，然后再使用生成的 inbound 配置。
+                专业安装脚本：自动安装最新 Xray（官方脚本）、面板依赖、systemd 服务、Reality 密钥对（私钥绝不进数据库）。支持首次安装与面板更新两种模式。
             </div>
             
             <button onclick="copyInstallScript(this)"
                     class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl text-sm font-medium">
-                复制 Debian 一键安装脚本
+                复制一键安装命令（curl 最新版）
             </button>
+            <div class="text-[10px] text-slate-500 mt-2 font-mono">
+                或直接下载：<span class="text-sky-400">https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh</span>
+            </div>
         </div>
 
         <!-- 添加节点表单 -->
@@ -218,80 +221,22 @@
     </div>
 
     <script>
-        // 复制安装脚本
+        // 复制专业一键安装命令（推荐方式：始终获取最新版 install.sh）
         function copyInstallScript(btn) {
-            const script = `#!/bin/bash
-# FreeFlow Reality 一键部署脚本
-set -e
-REPO_URL="https://github.com/su8023/freeflow-reality.git"
-INSTALL_DIR="/opt/freeflow-reality"
-SERVICE_NAME="freeflow-reality"
+            // 使用 curl 获取仓库中权威的 install.sh（支持首次安装 + --update 模式）
+            const cmd = `bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)`;
 
-echo "========================================"
-echo "   FreeFlow Reality - 一键部署脚本"
-echo "========================================"
-
-if [ "$(id -u)" != "0" ]; then
-    echo "请使用 root 用户运行此脚本"
-    exit 1
-fi
-
-echo "[1/7] 更新系统并安装依赖..."
-apt update -y
-apt install -y python3 python3-pip python3-venv git curl
-
-echo "[2/7] 克隆项目..."
-if [ -d "$INSTALL_DIR" ]; then
-    cd $INSTALL_DIR && git pull
-else
-    git clone $REPO_URL $INSTALL_DIR
-    cd $INSTALL_DIR
-fi
-
-echo "[3/7] 创建虚拟环境..."
-python3 -m venv venv
-source venv/bin/activate
-pip install flask werkzeug cryptography -q
-
-echo "[4/7] 创建 systemd 服务..."
-cat > /etc/systemd/system/${SERVICE_NAME}.service <<EOF
-[Unit]
-Description=FreeFlow Reality Panel
-After=network.target
-
-[Service]
-Type=simple
-User=root
-WorkingDirectory=$INSTALL_DIR
-ExecStart=$INSTALL_DIR/venv/bin/python3 $INSTALL_DIR/app.py
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-echo "[5/7] 启动服务..."
-systemctl daemon-reload
-systemctl enable $SERVICE_NAME
-systemctl restart $SERVICE_NAME
-
-IP=$(hostname -I | awk '{print $1}')
-echo ""
-echo "✅ 部署完成！访问地址: http://$IP:8788"
-echo "常用命令: systemctl status $SERVICE_NAME"
-`;
-
-            navigator.clipboard.writeText(script).then(() => {
+            navigator.clipboard.writeText(cmd).then(() => {
                 const originalText = btn.innerHTML;
-                btn.innerHTML = `<span>✅</span><span>已复制</span>`;
+                btn.innerHTML = `<span>✅</span><span>已复制 curl 命令</span>`;
                 btn.disabled = true;
                 setTimeout(() => {
                     btn.innerHTML = originalText;
                     btn.disabled = false;
-                }, 2000);
+                }, 2200);
             }).catch(() => {
-                alert('复制失败，请手动复制');
+                // 回退：直接 alert 给出完整命令
+                prompt('复制下方命令到服务器 root 执行（支持 --update）:', cmd);
             });
         }
 

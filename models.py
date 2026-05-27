@@ -223,9 +223,9 @@ def generate_xray_inbound_config(node, listen_port=443):
     return json.dumps(inbound, indent=2, ensure_ascii=False)
 
 def generate_debian_install_script():
-    return '''#!/bin/bash
-# Debian 一键安装 Xray
-apt update && apt install -y curl
-bash <(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh) install
-echo "安装完成，请配置 /usr/local/etc/xray/config.json 后运行 systemctl restart xray"
+    """返回推荐的一键安装命令（始终拉取权威 install.sh，支持首次/更新）"""
+    return '''bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)
+
+# 更新面板（保留数据）：
+#   bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh) --update
 '''
