@@ -8,7 +8,7 @@
 #   - 更新面板：仅更新面板代码、依赖和 systemd 服务，保留所有用户数据和 Xray 配置
 #
 # 用法：
-#   首次安装：  curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh | bash
+#   首次安装：  curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh | bash
 #   或本地：   sudo bash install.sh
 #
 #   更新面板：  sudo bash install.sh --update
@@ -33,7 +33,7 @@ set -euo pipefail
 
 # ==================== 配置区 ====================
 INSTALL_DIR="/opt/dingtalk-reality-manager"
-REPO_URL="${REPO_URL:-https://github.com/su8023/dingtalk-reality-manager.git}"
+REPO_URL="${REPO_URL:-https://github.com/su8023/freeflow-reality.git}"
 BRANCH="${BRANCH:-main}"
 PANEL_SERVICE="dingtalk-reality-manager"
 XRAY_SERVICE="xray"
@@ -562,8 +562,8 @@ print_final_summary() {
     echo "     4. 后续想改 SNI、端口、加节点等全部在面板网页操作"
     echo ""
     echo "  📖 详细文档："
-    echo "     中文部署教程: https://github.com/su8023/dingtalk-reality-manager/blob/main/docs/DEPLOYMENT.md"
-    echo "     English Guide: https://github.com/su8023/dingtalk-reality-manager/blob/main/docs/DEPLOYMENT.md"
+    echo "     中文部署教程: https://github.com/su8023/freeflow-reality/blob/main/docs/DEPLOYMENT.md"
+    echo "     English Guide: https://github.com/su8023/freeflow-reality/blob/main/docs/DEPLOYMENT.md"
     echo ""
     echo "  如遇问题请提供："
     echo "     journalctl -u $PANEL_SERVICE --no-pager -n 100"

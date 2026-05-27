@@ -1,4 +1,4 @@
-# dingtalk-reality-manager
+# freeflow-reality
 
 [中文](#中文) | [English](#english)
 
@@ -20,7 +20,7 @@
 在干净的 Debian / Ubuntu 服务器上执行以下命令：
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh)
 ```
 
 安装完成后，浏览器访问 `http://你的服务器IP:8788`，注册账号后即可看到**默认 Reality 节点**，直接复制 VLESS 链接使用。
@@ -66,7 +66,7 @@ A VLESS + Reality + XHTTP node management panel focused on **extremely simple on
 Run the following command on a clean Debian / Ubuntu server:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh)
 ```
 
 After installation, open `http://your-server-ip:8788` in your browser, register an account, and you will immediately see a **default Reality node** ready to copy.

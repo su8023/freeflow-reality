@@ -28,13 +28,13 @@
 在服务器上执行以下命令即可完成全部安装：
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh)
 ```
 
 **安装过程会自动完成**：
 - 安装 Xray 核心
 - 安装管理面板及依赖
-- 创建两个 systemd 服务（`xray` 和 `dingtalk-reality-manager`）
+- 创建两个 systemd 服务（`xray` 和 `freeflow-reality`）
 - 生成 Reality 密钥对（使用官方 `xray x25519`）
 - 创建初始 Xray 配置文件（默认使用 `tms.dingtalk.com` 作为 SNI）
 - 启动 Xray 和面板服务
@@ -74,13 +74,13 @@ bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-mana
 
 ```bash
 # 查看面板状态
-systemctl status dingtalk-reality-manager
+systemctl status freeflow-reality
 
 # 重启面板
-systemctl restart dingtalk-reality-manager
+systemctl restart freeflow-reality
 
 # 查看面板日志
-journalctl -u dingtalk-reality-manager -f
+journalctl -u freeflow-reality -f
 
 # 查看 Xray 状态
 systemctl status xray
@@ -97,7 +97,7 @@ journalctl -u xray -f
 当有新版本发布时，执行以下命令即可更新面板（Xray 和用户数据会保留）：
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh) --update
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh) --update
 ```
 
 ### 8. 后续自定义（全部通过网页操作）
@@ -132,14 +132,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-mana
    - 关注 Xray 官方更新
 
 4. **备份重要文件**
-   - 数据库：`/opt/dingtalk-reality-manager/dingtalk_reality.db`
+   - 数据库：`/opt/freeflow-reality/dingtalk_reality.db`
    - Xray 配置：`/usr/local/etc/xray/config.json`（包含私钥）
 
 ### 10. 常见问题排查
 
 **问题1：访问面板 8788 端口打不开**
 - 检查安全组 / 防火墙是否放行 8788
-- 确认面板服务是否正常运行：`systemctl status dingtalk-reality-manager`
+- 确认面板服务是否正常运行：`systemctl status freeflow-reality`
 
 **问题2：Xray 服务状态显示未安装或异常**
 - 在面板 Xray 状态卡片中点击「启动」
@@ -180,13 +180,13 @@ bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-mana
 Execute the following command on your server:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh)
 ```
 
 **The script will automatically**:
 - Install the latest Xray core
 - Install the web management panel and dependencies
-- Create two systemd services (`xray` and `dingtalk-reality-manager`)
+- Create two systemd services (`xray` and `freeflow-reality`)
 - Generate Reality key pair using official `xray x25519`
 - Create initial Xray configuration (using `tms.dingtalk.com` as default SNI)
 - Start both Xray and the panel
@@ -226,13 +226,13 @@ After logging into the panel, please check:
 
 ```bash
 # Check panel status
-systemctl status dingtalk-reality-manager
+systemctl status freeflow-reality
 
 # Restart panel
-systemctl restart dingtalk-reality-manager
+systemctl restart freeflow-reality
 
 # View panel logs
-journalctl -u dingtalk-reality-manager -f
+journalctl -u freeflow-reality -f
 
 # Check Xray status
 systemctl status xray
@@ -249,7 +249,7 @@ journalctl -u xray -f
 To update the panel to the latest version while keeping Xray and your data:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/su8023/dingtalk-reality-manager/main/install.sh) --update
+bash <(curl -fsSL https://raw.githubusercontent.com/su8023/freeflow-reality/main/install.sh) --update
 ```
 
 ### 8. Post-Deployment Customization (All Done via Web UI)
@@ -284,14 +284,14 @@ After installation, you can perform all of the following operations through the 
    - Follow official Xray releases
 
 4. **Backup important files**
-   - Database: `/opt/dingtalk-reality-manager/dingtalk_reality.db`
+   - Database: `/opt/freeflow-reality/dingtalk_reality.db`
    - Xray config (contains private key): `/usr/local/etc/xray/config.json`
 
 ### 10. Troubleshooting
 
 **Panel (8788) is not accessible**
 - Check security group / firewall rules for port 8788
-- Verify panel service status: `systemctl status dingtalk-reality-manager`
+- Verify panel service status: `systemctl status freeflow-reality`
 
 **Xray shows as not installed or abnormal**
 - Use the "Start" button in the Xray status card in the panel
